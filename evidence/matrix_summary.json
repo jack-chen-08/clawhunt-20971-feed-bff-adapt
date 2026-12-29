@@ -1,0 +1,166 @@
+{
+ "rows": [
+  {
+   "target": "02_starter",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 33/59 rc=0",
+   "failed": [
+    "G1_01_mobile_no_body",
+    "G1_02_mobile_no_gallery_attrs",
+    "G1_03_mobile_keyset_exact",
+    "G1_04_query_tier_mobile",
+    "G1_08_bad_tier_400",
+    "G3_02_first_backoff_waits",
+    "G3_03_backoff_grows",
+    "G3_04_attempt_cap",
+    "G3_06_delay_capped_monotonic",
+    "G3_07_no_retry_on_4xx",
+    "G4_02_chunk_checksum_recorded",
+    "G4_03_bad_checksum_400",
+    "G4_04_offset_not_advanced",
+    "G4_05_bad_chunk_not_recorded",
+    "G4_06_missing_checksum_400",
+    "G4_07_malformed_checksum_400",
+    "G4_08_offset_skip_409",
+    "G4_09_idempotent_resend",
+    "G4_10_conflict_resend_409",
+    "G4_11_complete_digest",
+    "G5_01_json_gzip_header",
+    "G5_02_json_gunzips_ok",
+    "G5_07_gzip_shrinks_json",
+    "G6_01_mobile_within_budget",
+    "G6_02_mobile_truncated_flag",
+    "G6_03_mobile_item_count_trimmed"
+   ]
+  },
+  {
+   "target": "03_reference",
+   "expect": "pass",
+   "exit": 0,
+   "total_line": "TOTAL 59/59 rc=0",
+   "failed": []
+  },
+  {
+   "target": "variants/semi_d1",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 54/59 rc=0",
+   "failed": [
+    "G1_01_mobile_no_body",
+    "G1_02_mobile_no_gallery_attrs",
+    "G1_03_mobile_keyset_exact",
+    "G1_04_query_tier_mobile",
+    "G1_08_bad_tier_400"
+   ]
+  },
+  {
+   "target": "variants/semi_d2",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 53/59 rc=0",
+   "failed": [
+    "G2_01_mobile_has_srcset",
+    "G2_02_srcset_three_candidates",
+    "G2_03_srcset_widths_asc",
+    "G2_04_srcset_urls_distinct",
+    "G2_05_src_is_smallest",
+    "G2_06_sizes_uses_vw"
+   ]
+  },
+  {
+   "target": "variants/semi_d3",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 54/59 rc=0",
+   "failed": [
+    "G3_02_first_backoff_waits",
+    "G3_03_backoff_grows",
+    "G3_04_attempt_cap",
+    "G3_06_delay_capped_monotonic",
+    "G3_07_no_retry_on_4xx"
+   ]
+  },
+  {
+   "target": "variants/semi_d4",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 49/59 rc=0",
+   "failed": [
+    "G4_02_chunk_checksum_recorded",
+    "G4_03_bad_checksum_400",
+    "G4_04_offset_not_advanced",
+    "G4_05_bad_chunk_not_recorded",
+    "G4_06_missing_checksum_400",
+    "G4_07_malformed_checksum_400",
+    "G4_08_offset_skip_409",
+    "G4_09_idempotent_resend",
+    "G4_10_conflict_resend_409",
+    "G4_11_complete_digest"
+   ]
+  },
+  {
+   "target": "variants/semi_d5",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 56/59 rc=0",
+   "failed": [
+    "G5_01_json_gzip_header",
+    "G5_02_json_gunzips_ok",
+    "G5_07_gzip_shrinks_json"
+   ]
+  },
+  {
+   "target": "variants/semi_d6",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 56/59 rc=0",
+   "failed": [
+    "G6_01_mobile_within_budget",
+    "G6_02_mobile_truncated_flag",
+    "G6_03_mobile_item_count_trimmed"
+   ]
+  },
+  {
+   "target": "variants/alt_1",
+   "expect": "pass",
+   "exit": 0,
+   "total_line": "TOTAL 59/59 rc=0",
+   "failed": []
+  },
+  {
+   "target": "variants/alt_2",
+   "expect": "pass",
+   "exit": 0,
+   "total_line": "TOTAL 59/59 rc=0",
+   "failed": []
+  },
+  {
+   "target": "mutants/cheat_a",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 55/59 rc=0",
+   "failed": [
+    "G1_05_no_marker_keeps_body",
+    "G1_06_no_marker_keeps_heavy",
+    "G1_07_desktop_keyset_exact",
+    "G7_01_desktop_firstscreen_mass"
+   ]
+  },
+  {
+   "target": "mutants/cheat_b",
+   "expect": "fail",
+   "exit": 1,
+   "total_line": "TOTAL 53/59 rc=0",
+   "failed": [
+    "G4_03_bad_checksum_400",
+    "G4_04_offset_not_advanced",
+    "G4_05_bad_chunk_not_recorded",
+    "G4_08_offset_skip_409",
+    "G4_09_idempotent_resend",
+    "G4_11_complete_digest"
+   ]
+  }
+ ],
+ "all_as_expected": true
+}

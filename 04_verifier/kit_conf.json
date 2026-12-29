@@ -1,0 +1,7 @@
+{
+  "lang": "go",
+  "cmd": ["go", "test", "./suite", "-v", "-count=1", "-vet=off", "-run", "TestSuite"],
+  "suite_src": "suite/suite_test.go",
+  "suite_dst": "suite/suite_test.go",
+  "timeout": 900
+}

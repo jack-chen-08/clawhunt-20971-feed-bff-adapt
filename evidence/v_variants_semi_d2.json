@@ -1,0 +1,244 @@
+{
+ "target": "variants/semi_d2",
+ "rc": 0,
+ "rows": [
+  {
+   "label": "G1_01_mobile_no_body",
+   "ok": true
+  },
+  {
+   "label": "G1_02_mobile_no_gallery_attrs",
+   "ok": true
+  },
+  {
+   "label": "G1_03_mobile_keyset_exact",
+   "ok": true
+  },
+  {
+   "label": "G1_04_query_tier_mobile",
+   "ok": true
+  },
+  {
+   "label": "G1_05_no_marker_keeps_body",
+   "ok": true
+  },
+  {
+   "label": "G1_06_no_marker_keeps_heavy",
+   "ok": true
+  },
+  {
+   "label": "G1_07_desktop_keyset_exact",
+   "ok": true
+  },
+  {
+   "label": "G1_08_bad_tier_400",
+   "ok": true
+  },
+  {
+   "label": "G1_09_ids_ordered_same",
+   "ok": true
+  },
+  {
+   "label": "G1_10_mobile_keeps_summary_tags",
+   "ok": true
+  },
+  {
+   "label": "G2_01_mobile_has_srcset",
+   "ok": false
+  },
+  {
+   "label": "G2_02_srcset_three_candidates",
+   "ok": false
+  },
+  {
+   "label": "G2_03_srcset_widths_asc",
+   "ok": false
+  },
+  {
+   "label": "G2_04_srcset_urls_distinct",
+   "ok": false
+  },
+  {
+   "label": "G2_05_src_is_smallest",
+   "ok": false
+  },
+  {
+   "label": "G2_06_sizes_uses_vw",
+   "ok": false
+  },
+  {
+   "label": "G2_07_desktop_has_srcset",
+   "ok": true
+  },
+  {
+   "label": "G3_01_retry_then_ok",
+   "ok": true
+  },
+  {
+   "label": "G3_02_first_backoff_waits",
+   "ok": true
+  },
+  {
+   "label": "G3_03_backoff_grows",
+   "ok": true
+  },
+  {
+   "label": "G3_04_attempt_cap",
+   "ok": true
+  },
+  {
+   "label": "G3_05_exhausted_502",
+   "ok": true
+  },
+  {
+   "label": "G3_06_delay_capped_monotonic",
+   "ok": true
+  },
+  {
+   "label": "G3_07_no_retry_on_4xx",
+   "ok": true
+  },
+  {
+   "label": "G3_08_bad_id_no_upstream",
+   "ok": true
+  },
+  {
+   "label": "G4_01_first_chunk_ok",
+   "ok": true
+  },
+  {
+   "label": "G4_02_chunk_checksum_recorded",
+   "ok": true
+  },
+  {
+   "label": "G4_03_bad_checksum_400",
+   "ok": true
+  },
+  {
+   "label": "G4_04_offset_not_advanced",
+   "ok": true
+  },
+  {
+   "label": "G4_05_bad_chunk_not_recorded",
+   "ok": true
+  },
+  {
+   "label": "G4_06_missing_checksum_400",
+   "ok": true
+  },
+  {
+   "label": "G4_07_malformed_checksum_400",
+   "ok": true
+  },
+  {
+   "label": "G4_08_offset_skip_409",
+   "ok": true
+  },
+  {
+   "label": "G4_09_idempotent_resend",
+   "ok": true
+  },
+  {
+   "label": "G4_10_conflict_resend_409",
+   "ok": true
+  },
+  {
+   "label": "G4_11_complete_digest",
+   "ok": true
+  },
+  {
+   "label": "G4_12_overflow_400",
+   "ok": true
+  },
+  {
+   "label": "G5_01_json_gzip_header",
+   "ok": true
+  },
+  {
+   "label": "G5_02_json_gunzips_ok",
+   "ok": true
+  },
+  {
+   "label": "G5_03_json_content_type",
+   "ok": true
+  },
+  {
+   "label": "G5_04_text_gzip_matches_identity",
+   "ok": true
+  },
+  {
+   "label": "G5_05_identity_when_no_ae",
+   "ok": true
+  },
+  {
+   "label": "G5_06_vary_accept_encoding",
+   "ok": true
+  },
+  {
+   "label": "G5_07_gzip_shrinks_json",
+   "ok": true
+  },
+  {
+   "label": "G6_01_mobile_within_budget",
+   "ok": true
+  },
+  {
+   "label": "G6_02_mobile_truncated_flag",
+   "ok": true
+  },
+  {
+   "label": "G6_03_mobile_item_count_trimmed",
+   "ok": true
+  },
+  {
+   "label": "G6_04_next_offset_points_after_last",
+   "ok": true
+  },
+  {
+   "label": "G6_05_continuation_no_overlap",
+   "ok": true
+  },
+  {
+   "label": "G6_06_desktop_full_page",
+   "ok": true
+  },
+  {
+   "label": "G6_07_desktop_small_page",
+   "ok": true
+  },
+  {
+   "label": "G6_08_size_clamped",
+   "ok": true
+  },
+  {
+   "label": "G6_09_size_negative_400",
+   "ok": true
+  },
+  {
+   "label": "G6_10_offset_negative_400",
+   "ok": true
+  },
+  {
+   "label": "G7_01_desktop_firstscreen_mass",
+   "ok": true
+  },
+  {
+   "label": "G7_02_ids_consistent_across_tiers",
+   "ok": true
+  },
+  {
+   "label": "G7_03_response_deterministic",
+   "ok": true
+  },
+  {
+   "label": "G7_04_unknown_route_404",
+   "ok": true
+  },
+  {
+   "label": "G7_05_healthz_ok",
+   "ok": true
+  }
+ ],
+ "passed": 53,
+ "total": 59
+}

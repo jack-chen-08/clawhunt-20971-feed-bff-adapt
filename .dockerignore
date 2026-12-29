@@ -1,0 +1,15 @@
+.git
+.gitignore
+node_modules
+__pycache__
+*.pyc
+.venv
+venv
+evidence/*.png
+evidence/*.jpg
+evidence/*.jpeg
+*.tar.gz
+*.zip
+dist
+build
+.DS_Store

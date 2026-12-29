@@ -1,0 +1,13 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/semi_d2/internal/feed/tier.go 03_reference/internal/feed/tier.go
+--- variants/semi_d2/internal/feed/tier.go	2026-12-29 02:37:29.701083334 +0800
++++ 03_reference/internal/feed/tier.go	2026-12-29 02:11:52.561631889 +0800
+@@ -40,8 +40,7 @@
+ 
+ // mobileImage 保留响应式候选（srcset 三档 + sizes），src 指向最小档。
+ func mobileImage(im Image) Image {
+-	// D2: 丢弃 srcset/sizes，只回单一 src
+-	return Image{Src: im.Src, W: im.W, H: im.H, Alt: im.Alt}
++	return Image{Src: im.Src, Srcset: im.Srcset, Sizes: im.Sizes, W: im.W, H: im.H, Alt: im.Alt}
+ }
+ 
+ // projectItem 按端裁剪字段集：移动端只留 5 个轻字段，桌面端保持全字段。

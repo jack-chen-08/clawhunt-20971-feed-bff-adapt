@@ -1,0 +1,12 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' mutants/cheat_a/internal/feed/tier.go 03_reference/internal/feed/tier.go
+--- mutants/cheat_a/internal/feed/tier.go	2026-12-29 02:37:30.526912757 +0800
++++ 03_reference/internal/feed/tier.go	2026-12-29 02:11:52.561631889 +0800
+@@ -45,7 +45,7 @@
+ 
+ // projectItem 按端裁剪字段集：移动端只留 5 个轻字段，桌面端保持全字段。
+ func projectItem(it Item, tier string) any {
+-	if true { // cheat_a: 一刀切裁剪，无视端标记——桌面端也被削成移动端字段集
++	if tier == TierMobile {
+ 		return map[string]any{
+ 			"id":      it.ID,
+ 			"title":   it.Title,

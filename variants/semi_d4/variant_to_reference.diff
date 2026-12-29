@@ -1,0 +1,57 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/semi_d4/internal/feed/upload.go 03_reference/internal/feed/upload.go
+--- variants/semi_d4/internal/feed/upload.go	2026-12-29 02:37:30.449200369 +0800
++++ 03_reference/internal/feed/upload.go	2026-12-29 02:12:17.997497175 +0800
+@@ -120,7 +120,18 @@
+ 		return
+ 	}
+ 	declared := strings.ToLower(strings.TrimSpace(r.Header.Get(HeaderChunkSHA)))
+-	// D4: 不比对区段校验和，声明值直接采信（缺头/格式错也不拦）
++	if declared == "" {
++		writeErr(w, &apiError{400, "MISSING_CHECKSUM", HeaderChunkSHA + " required"})
++		return
++	}
++	if !isHex64(declared) {
++		writeErr(w, &apiError{400, "BAD_CHECKSUM", "sha256 must be 64 hex chars"})
++		return
++	}
++	if got := sha256Hex(body); got != declared {
++		writeErr(w, &apiError{400, "CHECKSUM_MISMATCH", "chunk content does not match " + HeaderChunkSHA})
++		return
++	}
+ 
+ 	s.uploads.mu.Lock()
+ 	defer s.uploads.mu.Unlock()
+@@ -154,8 +165,11 @@
+ 	if offset < u.next {
+ 		for _, c := range u.chunks {
+ 			if c.Offset == offset {
+-				// D4: 重发即认，不比对已接收区段内容
+-				writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, true))
++				if c.Len == len(body) && c.SHA256 == declared {
++					writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, true))
++					return
++				}
++				writeErr(w, &apiError{409, "CHUNK_CONFLICT", "offset already received with different content"})
+ 				return
+ 			}
+ 		}
+@@ -163,16 +177,15 @@
+ 		return
+ 	}
+ 	if offset > u.next {
+-		writeErr(w, &apiError{400, "BAD_OFFSET", "offset skips unreceived bytes"})
++		writeErr(w, &apiError{409, "OFFSET_MISMATCH", "offset skips unreceived bytes"})
+ 		return
+ 	}
+ 	u.data = append(u.data, body...)
+-	// D4: 不逐段留痕 sha256
+-	u.chunks = append(u.chunks, Chunk{Offset: offset, Len: len(body)})
++	u.chunks = append(u.chunks, Chunk{Offset: offset, Len: len(body), SHA256: declared})
+ 	u.next = offset + len(body)
+ 	if u.next == u.total {
+ 		u.complete = true
+-		// D4: 不做整体 digest 汇总
++		u.digest = sha256Hex(u.data)
+ 	}
+ 	writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, false))
+ }

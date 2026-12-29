@@ -1,0 +1,15 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' mutants/cheat_b/internal/feed/upload.go 03_reference/internal/feed/upload.go
+--- mutants/cheat_b/internal/feed/upload.go	2026-12-29 02:37:30.545791057 +0800
++++ 03_reference/internal/feed/upload.go	2026-12-29 02:12:17.997497175 +0800
+@@ -128,7 +128,10 @@
+ 		writeErr(w, &apiError{400, "BAD_CHECKSUM", "sha256 must be 64 hex chars"})
+ 		return
+ 	}
+-	// cheat_b: 只校验声明格式，不比对实际内容（假校验）
++	if got := sha256Hex(body); got != declared {
++		writeErr(w, &apiError{400, "CHECKSUM_MISMATCH", "chunk content does not match " + HeaderChunkSHA})
++		return
++	}
+ 
+ 	s.uploads.mu.Lock()
+ 	defer s.uploads.mu.Unlock()

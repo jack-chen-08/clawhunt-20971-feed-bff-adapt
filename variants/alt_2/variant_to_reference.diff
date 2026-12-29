@@ -1,0 +1,346 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/alt_2/internal/feed/gzip.go 03_reference/internal/feed/gzip.go
+--- variants/alt_2/internal/feed/gzip.go	2026-12-29 02:17:00.378994205 +0800
++++ 03_reference/internal/feed/gzip.go	2026-12-29 02:13:08.301230762 +0800
+@@ -5,63 +5,56 @@
+ 	"compress/gzip"
+ 	"net/http"
+ 	"strings"
+-	"sync"
+ )
+ 
+-// alt_2: 压缩层用 sync.Pool 复用 gzip.Writer，且先采集响应再决定是否压缩。
+-var gzPool = sync.Pool{New: func() any { return gzip.NewWriter(nil) }}
+-
++// compressible: JSON 与各类文本都要进压缩通道（D5 之前只覆盖 text/*，JSON 漏在外面）。
+ func compressible(ct string) bool {
+ 	ct = strings.ToLower(ct)
+-	types := []string{"application/json", "text/", "application/javascript", "+json"}
+-	for _, t := range types {
+-		if strings.Contains(ct, t) {
+-			return true
+-		}
+-	}
+-	return false
++	return strings.HasPrefix(ct, "application/json") || strings.HasPrefix(ct, "text/")
+ }
+ 
+-type captureWriter struct {
++type bufWriter struct {
+ 	hdr  http.Header
+ 	code int
+ 	buf  bytes.Buffer
+ }
+ 
+-func (c *captureWriter) Header() http.Header         { return c.hdr }
+-func (c *captureWriter) WriteHeader(code int)        { c.code = code }
+-func (c *captureWriter) Write(p []byte) (int, error) { return c.buf.Write(p) }
++func newBufWriter() *bufWriter { return &bufWriter{hdr: http.Header{}, code: http.StatusOK} }
++
++func (b *bufWriter) Header() http.Header         { return b.hdr }
++func (b *bufWriter) WriteHeader(code int)        { b.code = code }
++func (b *bufWriter) Write(p []byte) (int, error) { return b.buf.Write(p) }
+ 
++// withGzip 对 Accept-Encoding: gzip 的请求按 Content-Type 判定是否压缩，
++// 并始终带 Vary: Accept-Encoding；不满足压缩条件时原样返回 identity。
+ func withGzip(next http.Handler) http.Handler {
+ 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+-		ae := strings.ToLower(r.Header.Get("Accept-Encoding"))
+-		if !strings.Contains(ae, "gzip") {
++		if !strings.Contains(strings.ToLower(r.Header.Get("Accept-Encoding")), "gzip") {
+ 			next.ServeHTTP(w, r)
+ 			return
+ 		}
+-		cw := &captureWriter{hdr: http.Header{}, code: http.StatusOK}
+-		next.ServeHTTP(cw, r)
+-		dst := w.Header()
+-		for k, vs := range cw.hdr {
++		rec := newBufWriter()
++		next.ServeHTTP(rec, r)
++		hdr := w.Header()
++		for k, vs := range rec.hdr {
+ 			for _, v := range vs {
+-				dst.Add(k, v)
++				hdr.Add(k, v)
+ 			}
+ 		}
+-		dst.Set("Vary", "Accept-Encoding")
+-		dst.Del("Content-Length")
+-		if !compressible(cw.hdr.Get("Content-Type")) || cw.buf.Len() < GzipMinBytes {
+-			w.WriteHeader(cw.code)
+-			w.Write(cw.buf.Bytes())
++		hdr.Set("Vary", "Accept-Encoding")
++		hdr.Del("Content-Length")
++		body := rec.buf.Bytes()
++		if compressible(rec.hdr.Get("Content-Type")) && len(body) >= GzipMinBytes {
++			var buf bytes.Buffer
++			zw := gzip.NewWriter(&buf)
++			zw.Write(body)
++			zw.Close()
++			hdr.Set("Content-Encoding", "gzip")
++			w.WriteHeader(rec.code)
++			w.Write(buf.Bytes())
+ 			return
+ 		}
+-		var out bytes.Buffer
+-		zw := gzPool.Get().(*gzip.Writer)
+-		zw.Reset(&out)
+-		zw.Write(cw.buf.Bytes())
+-		zw.Close()
+-		gzPool.Put(zw)
+-		dst.Set("Content-Encoding", "gzip")
+-		w.WriteHeader(cw.code)
+-		w.Write(out.Bytes())
++		w.WriteHeader(rec.code)
++		w.Write(body)
+ 	})
+ }
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/alt_2/internal/feed/upload.go 03_reference/internal/feed/upload.go
+--- variants/alt_2/internal/feed/upload.go	2026-12-29 02:16:30.259478155 +0800
++++ 03_reference/internal/feed/upload.go	2026-12-29 02:12:17.997497175 +0800
+@@ -5,14 +5,11 @@
+ 	"encoding/hex"
+ 	"io"
+ 	"net/http"
+-	"sort"
+ 	"strconv"
+ 	"strings"
+ 	"sync"
+ )
+ 
+-// alt_2: 区段不存 sha 字段，改用「按 offset 存原样子块 + 出状态时重算 sha256」，
+-// 整体 digest 在收满时由 map 拼装后计算。
+ type Chunk struct {
+ 	Offset int    `json:"offset"`
+ 	Len    int    `json:"len"`
+@@ -20,11 +17,12 @@
+ }
+ 
+ type uploadState struct {
+-	total  int
+-	parts  map[int][]byte
+-	next   int
+-	done   bool
+-	digest string
++	total    int
++	data     []byte
++	chunks   []Chunk
++	next     int
++	complete bool
++	digest   string
+ }
+ 
+ type uploadStore struct {
+@@ -34,17 +32,23 @@
+ 
+ func newUploadStore() *uploadStore { return &uploadStore{ups: map[string]*uploadState{}} }
+ 
+-func hexDigest(b []byte) string {
+-	sum := sha256.Sum256(b)
+-	return hex.EncodeToString(sum[:])
++func sha256Hex(b []byte) string {
++	h := sha256.Sum256(b)
++	return hex.EncodeToString(h[:])
+ }
+ 
+-func validDigest(s string) bool {
++func isHex64(s string) bool {
+ 	if len(s) != 64 {
+ 		return false
+ 	}
+-	_, err := hex.DecodeString(s)
+-	return err == nil
++	for i := 0; i < len(s); i++ {
++		c := s[i]
++		if (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F') {
++			continue
++		}
++		return false
++	}
++	return true
+ }
+ 
+ type uploadStatus struct {
+@@ -57,35 +61,15 @@
+ 	Chunks        []Chunk `json:"chunks"`
+ }
+ 
+-func (u *uploadState) sortedOffsets() []int {
+-	offs := make([]int, 0, len(u.parts))
+-	for o := range u.parts {
+-		offs = append(offs, o)
+-	}
+-	sort.Ints(offs)
+-	return offs
+-}
+-
+ func (u *uploadState) status(id string) uploadStatus {
+-	offs := u.sortedOffsets()
+-	chunks := make([]Chunk, 0, len(offs))
+-	for _, o := range offs {
+-		blk := u.parts[o]
+-		chunks = append(chunks, Chunk{Offset: o, Len: len(blk), SHA256: hexDigest(blk)})
+-	}
++	chunks := make([]Chunk, len(u.chunks))
++	copy(chunks, u.chunks)
+ 	return uploadStatus{
+ 		UploadID: id, Total: u.total, Received: u.next, NextOffset: u.next,
+-		Complete: u.done, ContentSHA256: u.digest, Chunks: chunks,
++		Complete: u.complete, ContentSHA256: u.digest, Chunks: chunks,
+ 	}
+ }
+ 
+-func (st *uploadStore) get(id string) (*uploadState, bool) {
+-	st.mu.Lock()
+-	defer st.mu.Unlock()
+-	u, ok := st.ups[id]
+-	return u, ok
+-}
+-
+ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
+ 	id := strings.TrimPrefix(r.URL.Path, "/api/v1/upload/")
+ 	if id == "" || strings.Contains(id, "/") {
+@@ -94,12 +78,18 @@
+ 	}
+ 	switch r.Method {
+ 	case http.MethodGet:
+-		u, ok := s.uploads.get(id)
++		s.uploads.mu.Lock()
++		u, ok := s.uploads.ups[id]
++		var st uploadStatus
++		if ok {
++			st = u.status(id)
++		}
++		s.uploads.mu.Unlock()
+ 		if !ok {
+ 			writeErr(w, &apiError{404, "UPLOAD_NOT_FOUND", id})
+ 			return
+ 		}
+-		writeJSON(w, 200, u.status(id))
++		writeJSON(w, http.StatusOK, st)
+ 	case http.MethodPut:
+ 		s.putChunk(w, r, id)
+ 	default:
+@@ -107,13 +97,16 @@
+ 	}
+ }
+ 
+-func (u *uploadState) ack(id string, offset, n int, sha string, replay bool) map[string]any {
++func chunkAck(id string, u *uploadState, offset, n int, sha string, replay bool) map[string]any {
+ 	return map[string]any{
+-		"upload_id": id, "offset": offset, "len": n, "sha256": sha, "replay": replay,
+-		"next_offset": u.next, "complete": u.done, "content_sha256": u.digest,
++		"upload_id": id, "offset": offset, "len": n, "sha256": sha,
++		"next_offset": u.next, "complete": u.complete, "content_sha256": u.digest,
++		"replay": replay,
+ 	}
+ }
+ 
++// putChunk 写入一个区段：先校验声明的区段校验和（不匹配一律 400 且不推进），
++// 再校验 offset 连续性与总量，逐段留痕 sha256，收齐后汇总整体 digest。
+ func (s *Server) putChunk(w http.ResponseWriter, r *http.Request, id string) {
+ 	q := r.URL.Query()
+ 	offset, oerr := strconv.Atoi(q.Get("offset"))
+@@ -121,32 +114,29 @@
+ 		writeErr(w, &apiError{400, "BAD_OFFSET", "offset must be an integer >= 0"})
+ 		return
+ 	}
+-	body, berr := io.ReadAll(io.LimitReader(r.Body, 8<<20))
+-	if berr != nil {
++	body, rerr := io.ReadAll(io.LimitReader(r.Body, 8<<20))
++	if rerr != nil {
+ 		writeErr(w, &apiError{400, "BAD_BODY", "read body failed"})
+ 		return
+ 	}
+ 	declared := strings.ToLower(strings.TrimSpace(r.Header.Get(HeaderChunkSHA)))
+-	switch {
+-	case declared == "":
++	if declared == "" {
+ 		writeErr(w, &apiError{400, "MISSING_CHECKSUM", HeaderChunkSHA + " required"})
+ 		return
+-	case !validDigest(declared):
++	}
++	if !isHex64(declared) {
+ 		writeErr(w, &apiError{400, "BAD_CHECKSUM", "sha256 must be 64 hex chars"})
+ 		return
+-	case hexDigest(body) != declared:
++	}
++	if got := sha256Hex(body); got != declared {
+ 		writeErr(w, &apiError{400, "CHECKSUM_MISMATCH", "chunk content does not match " + HeaderChunkSHA})
+ 		return
+-	case len(body) == 0:
+-		writeErr(w, &apiError{400, "EMPTY_CHUNK", "chunk body is empty"})
+-		return
+ 	}
+ 
+ 	s.uploads.mu.Lock()
+ 	defer s.uploads.mu.Unlock()
+-
+-	u, known := s.uploads.ups[id]
+-	if !known {
++	u, ok := s.uploads.ups[id]
++	if !ok {
+ 		total, terr := strconv.Atoi(q.Get("total"))
+ 		if terr != nil || total <= 0 {
+ 			writeErr(w, &apiError{400, "MISSING_TOTAL", "total required when creating upload"})
+@@ -156,7 +146,7 @@
+ 			writeErr(w, &apiError{409, "OFFSET_MISMATCH", "first chunk must start at offset 0"})
+ 			return
+ 		}
+-		u = &uploadState{total: total, parts: map[int][]byte{}}
++		u = &uploadState{total: total}
+ 		s.uploads.ups[id] = u
+ 	} else if tv := q.Get("total"); tv != "" {
+ 		if total, terr := strconv.Atoi(tv); terr == nil && total != u.total {
+@@ -164,31 +154,38 @@
+ 			return
+ 		}
+ 	}
++	if len(body) == 0 {
++		writeErr(w, &apiError{400, "EMPTY_CHUNK", "chunk body is empty"})
++		return
++	}
+ 	if offset+len(body) > u.total {
+ 		writeErr(w, &apiError{400, "EXCEEDS_TOTAL", "chunk exceeds declared total"})
+ 		return
+ 	}
+-	if prev, have := u.parts[offset]; have {
+-		if len(prev) == len(body) && hexDigest(prev) == declared {
+-			writeJSON(w, 200, u.ack(id, offset, len(body), declared, true))
+-			return
++	if offset < u.next {
++		for _, c := range u.chunks {
++			if c.Offset == offset {
++				if c.Len == len(body) && c.SHA256 == declared {
++					writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, true))
++					return
++				}
++				writeErr(w, &apiError{409, "CHUNK_CONFLICT", "offset already received with different content"})
++				return
++			}
+ 		}
+-		writeErr(w, &apiError{409, "CHUNK_CONFLICT", "offset already received with different content"})
++		writeErr(w, &apiError{409, "OFFSET_MISMATCH", "offset falls inside received bytes"})
+ 		return
+ 	}
+-	if offset != u.next {
++	if offset > u.next {
+ 		writeErr(w, &apiError{409, "OFFSET_MISMATCH", "offset skips unreceived bytes"})
+ 		return
+ 	}
+-	u.parts[offset] = append([]byte{}, body...)
++	u.data = append(u.data, body...)
++	u.chunks = append(u.chunks, Chunk{Offset: offset, Len: len(body), SHA256: declared})
+ 	u.next = offset + len(body)
+ 	if u.next == u.total {
+-		var whole []byte
+-		for _, o := range u.sortedOffsets() {
+-			whole = append(whole, u.parts[o]...)
+-		}
+-		u.done = true
+-		u.digest = hexDigest(whole)
++		u.complete = true
++		u.digest = sha256Hex(u.data)
+ 	}
+-	writeJSON(w, 200, u.ack(id, offset, len(body), declared, false))
++	writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, false))
+ }

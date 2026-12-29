@@ -1,0 +1,37 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/semi_d6/internal/feed/tier.go 03_reference/internal/feed/tier.go
+--- variants/semi_d6/internal/feed/tier.go	2026-12-29 02:37:30.480125205 +0800
++++ 03_reference/internal/feed/tier.go	2026-12-29 02:11:52.561631889 +0800
+@@ -111,16 +111,22 @@
+ 	}
+ 	budget := s.budgetFor(tier)
+ 	resp := listResponse{Tier: tier, Offset: offset, Size: size, Total: total, BudgetBytes: budget}
+-	// D6: 载荷上限不执行——整页原样返回，truncated 恒 false
+-	resp.Items = proj
+-	resp.ItemCount = len(proj)
+-	resp.Truncated = false
+-	if end < total {
+-		resp.NextOffset = offset + len(proj)
++	kept := proj
++	for {
++		resp.Items = kept
++		resp.ItemCount = len(kept)
++		resp.Truncated = len(kept) < len(proj)
++		resp.NextOffset = 0
++		if resp.Truncated || end < total {
++			resp.NextOffset = offset + len(kept)
++		}
++		b, err := json.Marshal(resp)
++		if err != nil {
++			return []byte(`{"error":{"code":"INTERNAL","reason":"marshal"}}`)
++		}
++		if budget <= 0 || len(b) <= budget || len(kept) == 0 {
++			return b
++		}
++		kept = kept[:len(kept)-1]
+ 	}
+-	b, err := json.Marshal(resp)
+-	if err != nil {
+-		return []byte(`{"error":{"code":"INTERNAL","reason":"marshal"}}`)
+-	}
+-	return b
+ }

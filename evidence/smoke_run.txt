@@ -1,0 +1,22 @@
+$ date -Is
+2026-12-29T13:10:35+0800
+$ bash 04_verifier/smoke.sh (in 04_verifier/)
+# go: go version go1.26.8 linux/amd64
+# at: 2026-12-29T13:10:34+08:00
+# 说明：本地 127.0.0.1 hatch 只做 GET，无任何对外 POST
+## 03_reference
+-- healthz: 200 {"status":"ok"}
+-- mobile bytes: 48866 | desktop bytes: 2141284
+-- mobile summary: keys=['id', 'image', 'summary', 'tags', 'title'] item_count= 32 truncated= True next_offset= 32
+-- desktop keys: ['attrs', 'body', 'gallery', 'id', 'image', 'summary', 'tags', 'title']
+-- export txt: 200 text/plain; charset=utf-8 5220
+-- gzip json: ce=gzip size=1595
+## 02_starter
+-- healthz: 200 {"status":"ok"}
+-- mobile bytes: 2141281 | desktop bytes: 2141284
+-- mobile summary: keys=['attrs', 'body', 'gallery', 'id', 'image', 'summary', 'tags', 'title'] item_count= 50 truncated= False next_offset= 50
+-- desktop keys: ['attrs', 'body', 'gallery', 'id', 'image', 'summary', 'tags', 'title']
+-- export txt: 200 text/plain; charset=utf-8 5220
+-- gzip json: ce= size=2141281
+
+[exit 0]

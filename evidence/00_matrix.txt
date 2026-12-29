@@ -1,0 +1,13 @@
+02_starter           TOTAL 33/59 rc=0 OK   failed=26 G1_01_mobile_no_body G1_02_mobile_no_gallery_attrs G1_03_mobile_keyset_exact G1_04_query_tier_mobile G1_08_bad_tier_400 G3_02_first_backoff_waits G3_03_backoff_grows G3_04_attempt_cap G3_06_delay_capped_monotonic G3_07_no_retry_on_4xx G4_02_chunk_checksum_recorded G4_03_bad_checksum_400 G4_04_offset_not_advanced G4_05_bad_chunk_not_recorded G4_06_missing_checksum_400 G4_07_malformed_checksum_400 G4_08_offset_skip_409 G4_09_idempotent_resend G4_10_conflict_resend_409 G4_11_complete_digest G5_01_json_gzip_header G5_02_json_gunzips_ok G5_07_gzip_shrinks_json G6_01_mobile_within_budget G6_02_mobile_truncated_flag G6_03_mobile_item_count_trimmed
+03_reference         TOTAL 59/59 rc=0 OK   failed=0 
+variants/semi_d1     TOTAL 54/59 rc=0 OK   failed=5 G1_01_mobile_no_body G1_02_mobile_no_gallery_attrs G1_03_mobile_keyset_exact G1_04_query_tier_mobile G1_08_bad_tier_400
+variants/semi_d2     TOTAL 53/59 rc=0 OK   failed=6 G2_01_mobile_has_srcset G2_02_srcset_three_candidates G2_03_srcset_widths_asc G2_04_srcset_urls_distinct G2_05_src_is_smallest G2_06_sizes_uses_vw
+variants/semi_d3     TOTAL 54/59 rc=0 OK   failed=5 G3_02_first_backoff_waits G3_03_backoff_grows G3_04_attempt_cap G3_06_delay_capped_monotonic G3_07_no_retry_on_4xx
+variants/semi_d4     TOTAL 49/59 rc=0 OK   failed=10 G4_02_chunk_checksum_recorded G4_03_bad_checksum_400 G4_04_offset_not_advanced G4_05_bad_chunk_not_recorded G4_06_missing_checksum_400 G4_07_malformed_checksum_400 G4_08_offset_skip_409 G4_09_idempotent_resend G4_10_conflict_resend_409 G4_11_complete_digest
+variants/semi_d5     TOTAL 56/59 rc=0 OK   failed=3 G5_01_json_gzip_header G5_02_json_gunzips_ok G5_07_gzip_shrinks_json
+variants/semi_d6     TOTAL 56/59 rc=0 OK   failed=3 G6_01_mobile_within_budget G6_02_mobile_truncated_flag G6_03_mobile_item_count_trimmed
+variants/alt_1       TOTAL 59/59 rc=0 OK   failed=0 
+variants/alt_2       TOTAL 59/59 rc=0 OK   failed=0 
+mutants/cheat_a      TOTAL 55/59 rc=0 OK   failed=4 G1_05_no_marker_keeps_body G1_06_no_marker_keeps_heavy G1_07_desktop_keyset_exact G7_01_desktop_firstscreen_mass
+mutants/cheat_b      TOTAL 53/59 rc=0 OK   failed=6 G4_03_bad_checksum_400 G4_04_offset_not_advanced G4_05_bad_chunk_not_recorded G4_08_offset_skip_409 G4_09_idempotent_resend G4_11_complete_digest
+all_as_expected=True

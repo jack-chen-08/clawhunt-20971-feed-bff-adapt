@@ -1,0 +1,30 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/semi_d1/internal/feed/tier.go 03_reference/internal/feed/tier.go
+--- variants/semi_d1/internal/feed/tier.go	2026-12-29 02:37:29.683368228 +0800
++++ 03_reference/internal/feed/tier.go	2026-12-29 02:11:52.561631889 +0800
+@@ -22,8 +22,7 @@
+ 	case TierMobile:
+ 		return TierMobile, nil
+ 	}
+-	// D1: 未识别的端标记不拒绝，一律按桌面端处理
+-	return TierDesktop, nil
++	return "", &apiError{Status: http.StatusBadRequest, Code: "BAD_TIER", Reason: "tier must be mobile or desktop: " + raw}
+ }
+ 
+ func (s *Server) budgetFor(tier string) int {
+@@ -46,7 +45,15 @@
+ 
+ // projectItem 按端裁剪字段集：移动端只留 5 个轻字段，桌面端保持全字段。
+ func projectItem(it Item, tier string) any {
+-	// D1: 端标记裁剪白名单未生效，移动端同样回全字段（首屏 ~2MB）
++	if tier == TierMobile {
++		return map[string]any{
++			"id":      it.ID,
++			"title":   it.Title,
++			"image":   mobileImage(it.Image),
++			"summary": it.Summary,
++			"tags":    it.Tags,
++		}
++	}
+ 	return it
+ }
+ 

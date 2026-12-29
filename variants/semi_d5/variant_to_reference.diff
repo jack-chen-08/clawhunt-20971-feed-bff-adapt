@@ -1,0 +1,13 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/semi_d5/internal/feed/gzip.go 03_reference/internal/feed/gzip.go
+--- variants/semi_d5/internal/feed/gzip.go	2026-12-29 02:37:30.460213710 +0800
++++ 03_reference/internal/feed/gzip.go	2026-12-29 02:13:08.301230762 +0800
+@@ -10,8 +10,7 @@
+ // compressible: JSON 与各类文本都要进压缩通道（D5 之前只覆盖 text/*，JSON 漏在外面）。
+ func compressible(ct string) bool {
+ 	ct = strings.ToLower(ct)
+-	// D5: 只压缩 text/*，JSON 走 identity
+-	return strings.HasPrefix(ct, "text/")
++	return strings.HasPrefix(ct, "application/json") || strings.HasPrefix(ct, "text/")
+ }
+ 
+ type bufWriter struct {

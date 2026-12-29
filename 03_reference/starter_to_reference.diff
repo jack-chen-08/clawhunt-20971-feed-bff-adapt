@@ -1,0 +1,183 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' 02_starter/internal/feed/gzip.go 03_reference/internal/feed/gzip.go
+--- 02_starter/internal/feed/gzip.go	2026-12-29 02:37:29.504227277 +0800
++++ 03_reference/internal/feed/gzip.go	2026-12-29 02:13:08.301230762 +0800
+@@ -10,8 +10,7 @@
+ // compressible: JSON 与各类文本都要进压缩通道（D5 之前只覆盖 text/*，JSON 漏在外面）。
+ func compressible(ct string) bool {
+ 	ct = strings.ToLower(ct)
+-	// D5: 只压缩 text/*，JSON 走 identity
+-	return strings.HasPrefix(ct, "text/")
++	return strings.HasPrefix(ct, "application/json") || strings.HasPrefix(ct, "text/")
+ }
+ 
+ type bufWriter struct {
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' 02_starter/internal/feed/retry.go 03_reference/internal/feed/retry.go
+--- 02_starter/internal/feed/retry.go	2026-12-29 02:37:29.502347787 +0800
++++ 03_reference/internal/feed/retry.go	2026-12-29 02:11:52.561631889 +0800
+@@ -21,8 +21,11 @@
+ 
+ // upstreamGet 调上游详情：5xx / 网络错误按指数退避重试且次数封顶，4xx 直接拒绝不重试。
+ func (s *Server) upstreamGet(ctx context.Context, path string) ([]byte, int, *apiError) {
+-	// D3: 忽略 RetryPolicy 的次数封顶，固定重试 200 次
+-	attempts := 200
++	pol := s.cfg.Retry
++	attempts := pol.Attempts
++	if attempts < 1 {
++		attempts = 1
++	}
+ 	client := &http.Client{Timeout: 3 * time.Second}
+ 	var lastErr *apiError
+ 	for i := 1; i <= attempts; i++ {
+@@ -37,13 +40,21 @@
+ 			if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+ 				return body, resp.StatusCode, nil
+ 			}
+-			// D3: 4xx 也当作可重试错误，
+-
++			if resp.StatusCode >= 400 && resp.StatusCode < 500 {
++				return nil, resp.StatusCode, &apiError{400, "UPSTREAM_REJECTED", fmt.Sprintf("upstream status %d", resp.StatusCode)}
++			}
+ 			lastErr = &apiError{502, "UPSTREAM_UNAVAILABLE", fmt.Sprintf("upstream status %d after %d attempts", resp.StatusCode, attempts)}
+ 		} else {
+ 			lastErr = &apiError{502, "UPSTREAM_UNAVAILABLE", fmt.Sprintf("upstream error after %d attempts: %v", attempts, err)}
+ 		}
+-		// D3: 零间隔重试（无指数退避）
++		if i < attempts {
++			d := backoffDelay(pol, i)
++			select {
++			case <-ctx.Done():
++				return nil, 0, lastErr
++			case <-time.After(d):
++			}
++		}
+ 	}
+ 	return nil, 0, lastErr
+ }
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' 02_starter/internal/feed/tier.go 03_reference/internal/feed/tier.go
+--- 02_starter/internal/feed/tier.go	2026-12-29 02:37:29.504341876 +0800
++++ 03_reference/internal/feed/tier.go	2026-12-29 02:11:52.561631889 +0800
+@@ -22,8 +22,7 @@
+ 	case TierMobile:
+ 		return TierMobile, nil
+ 	}
+-	// D1: 未识别的端标记不拒绝，一律按桌面端处理
+-	return TierDesktop, nil
++	return "", &apiError{Status: http.StatusBadRequest, Code: "BAD_TIER", Reason: "tier must be mobile or desktop: " + raw}
+ }
+ 
+ func (s *Server) budgetFor(tier string) int {
+@@ -41,13 +40,20 @@
+ 
+ // mobileImage 保留响应式候选（srcset 三档 + sizes），src 指向最小档。
+ func mobileImage(im Image) Image {
+-	// D2: 丢弃 srcset/sizes，只回单一 src
+-	return Image{Src: im.Src, W: im.W, H: im.H, Alt: im.Alt}
++	return Image{Src: im.Src, Srcset: im.Srcset, Sizes: im.Sizes, W: im.W, H: im.H, Alt: im.Alt}
+ }
+ 
+ // projectItem 按端裁剪字段集：移动端只留 5 个轻字段，桌面端保持全字段。
+ func projectItem(it Item, tier string) any {
+-	// D1: 端标记裁剪白名单未生效，移动端同样回全字段（首屏 ~2MB）
++	if tier == TierMobile {
++		return map[string]any{
++			"id":      it.ID,
++			"title":   it.Title,
++			"image":   mobileImage(it.Image),
++			"summary": it.Summary,
++			"tags":    it.Tags,
++		}
++	}
+ 	return it
+ }
+ 
+@@ -105,16 +111,22 @@
+ 	}
+ 	budget := s.budgetFor(tier)
+ 	resp := listResponse{Tier: tier, Offset: offset, Size: size, Total: total, BudgetBytes: budget}
+-	// D6: 载荷上限不执行——整页原样返回，truncated 恒 false
+-	resp.Items = proj
+-	resp.ItemCount = len(proj)
+-	resp.Truncated = false
+-	if end < total {
+-		resp.NextOffset = offset + len(proj)
+-	}
+-	b, err := json.Marshal(resp)
+-	if err != nil {
+-		return []byte(`{"error":{"code":"INTERNAL","reason":"marshal"}}`)
++	kept := proj
++	for {
++		resp.Items = kept
++		resp.ItemCount = len(kept)
++		resp.Truncated = len(kept) < len(proj)
++		resp.NextOffset = 0
++		if resp.Truncated || end < total {
++			resp.NextOffset = offset + len(kept)
++		}
++		b, err := json.Marshal(resp)
++		if err != nil {
++			return []byte(`{"error":{"code":"INTERNAL","reason":"marshal"}}`)
++		}
++		if budget <= 0 || len(b) <= budget || len(kept) == 0 {
++			return b
++		}
++		kept = kept[:len(kept)-1]
+ 	}
+-	return b
+ }
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' 02_starter/internal/feed/upload.go 03_reference/internal/feed/upload.go
+--- 02_starter/internal/feed/upload.go	2026-12-29 02:37:29.504091578 +0800
++++ 03_reference/internal/feed/upload.go	2026-12-29 02:12:17.997497175 +0800
+@@ -120,7 +120,18 @@
+ 		return
+ 	}
+ 	declared := strings.ToLower(strings.TrimSpace(r.Header.Get(HeaderChunkSHA)))
+-	// D4: 不比对区段校验和，声明值直接采信（缺头/格式错也不拦）
++	if declared == "" {
++		writeErr(w, &apiError{400, "MISSING_CHECKSUM", HeaderChunkSHA + " required"})
++		return
++	}
++	if !isHex64(declared) {
++		writeErr(w, &apiError{400, "BAD_CHECKSUM", "sha256 must be 64 hex chars"})
++		return
++	}
++	if got := sha256Hex(body); got != declared {
++		writeErr(w, &apiError{400, "CHECKSUM_MISMATCH", "chunk content does not match " + HeaderChunkSHA})
++		return
++	}
+ 
+ 	s.uploads.mu.Lock()
+ 	defer s.uploads.mu.Unlock()
+@@ -154,8 +165,11 @@
+ 	if offset < u.next {
+ 		for _, c := range u.chunks {
+ 			if c.Offset == offset {
+-				// D4: 重发即认，不比对已接收区段内容
+-				writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, true))
++				if c.Len == len(body) && c.SHA256 == declared {
++					writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, true))
++					return
++				}
++				writeErr(w, &apiError{409, "CHUNK_CONFLICT", "offset already received with different content"})
+ 				return
+ 			}
+ 		}
+@@ -163,16 +177,15 @@
+ 		return
+ 	}
+ 	if offset > u.next {
+-		writeErr(w, &apiError{400, "BAD_OFFSET", "offset skips unreceived bytes"})
++		writeErr(w, &apiError{409, "OFFSET_MISMATCH", "offset skips unreceived bytes"})
+ 		return
+ 	}
+ 	u.data = append(u.data, body...)
+-	// D4: 不逐段留痕 sha256
+-	u.chunks = append(u.chunks, Chunk{Offset: offset, Len: len(body)})
++	u.chunks = append(u.chunks, Chunk{Offset: offset, Len: len(body), SHA256: declared})
+ 	u.next = offset + len(body)
+ 	if u.next == u.total {
+ 		u.complete = true
+-		// D4: 不做整体 digest 汇总
++		u.digest = sha256Hex(u.data)
+ 	}
+ 	writeJSON(w, http.StatusOK, chunkAck(id, u, offset, len(body), declared, false))
+ }

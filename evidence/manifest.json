@@ -1,0 +1,326 @@
+{
+  "schema_version": "1.0",
+  "project": "B5 20971 · Go BFF 跨端适配与弱网优化（四态题包）",
+  "scope_reviewed": {
+    "by": "梁文倩（no3）",
+    "at": "2026-12-29",
+    "report": "evidence/review_scope_20261229.md"
+  },
+  "rights_privacy_reviewed": {
+    "by": "梁文倩（no3）",
+    "at": "2026-12-29",
+    "report": "evidence/review_rights_20261229.md"
+  },
+  "files": [
+    {
+      "path": "03_reference/FIX_LOG.md",
+      "sha256": "0c451006d44e4249e28546859fb52363455f0decbdee780815254645f39ce2f5"
+    },
+    {
+      "path": "03_reference/cmd/api/main.go",
+      "sha256": "67bd0cec02707c8c305b03a6f5832f5b4ce70711812b6bb3515067458f311b96"
+    },
+    {
+      "path": "03_reference/go.mod",
+      "sha256": "771285af798b58cab03a214ed5dd87d6d180f1914aa6a84d6e94f597fa06d89a"
+    },
+    {
+      "path": "03_reference/internal/feed/data.go",
+      "sha256": "8643b558cd09e87b859d473e1bfade8fec7b55bc0393811227b5d72a6989b328"
+    },
+    {
+      "path": "03_reference/internal/feed/gzip.go",
+      "sha256": "947b266248aad8a15c978d018deee45816d514e0ecd7b46fa9be18fca589bae8"
+    },
+    {
+      "path": "03_reference/internal/feed/http.go",
+      "sha256": "576be8cc9e458990925f6973ead921f29bbc880c599df40d8e46ceabf31c77cb"
+    },
+    {
+      "path": "03_reference/internal/feed/retry.go",
+      "sha256": "a47ac86a996286037e5040f5534cdf55b5aeae1d0db03efd4a9b33fb07144965"
+    },
+    {
+      "path": "03_reference/internal/feed/tier.go",
+      "sha256": "ee28761b3d305e5057293cbcbe67b949431a70b9db0af84dfd5de49e21a9b253"
+    },
+    {
+      "path": "03_reference/internal/feed/types.go",
+      "sha256": "d6f1abbd0a51e5836d1066b6eed3cc8f022c829a17379b9db4f931d76fe32f48"
+    },
+    {
+      "path": "03_reference/internal/feed/upload.go",
+      "sha256": "4a770f430e8d11e116c65e56650eaa48ffe181061eda18b2e09eea296c5c22f5"
+    },
+    {
+      "path": "03_reference/starter_to_reference.diff",
+      "sha256": "50d58ea46c41b217a0b4ea175811ea26334f3e4caafc0b15aabd45add0bd976d"
+    },
+    {
+      "path": "04_verifier/README.md",
+      "sha256": "850c744887b06be41535c4f3977f7441be67570f6a537c29503191819f1823ca"
+    },
+    {
+      "path": "04_verifier/REVIEW.md",
+      "sha256": "7d9941d15bea4304cf9750d1ac0483edc7d99cb95a401680cbb8dc4ccdc153e3"
+    },
+    {
+      "path": "04_verifier/kit_conf.json",
+      "sha256": "e1f1f4f71c970eabd04f308a19010703abe046d0f530b18b1b9e7e3368ea44c0"
+    },
+    {
+      "path": "04_verifier/run_matrix.py",
+      "sha256": "1e4c1d2acdb539ec3f0bf68de319bb6fed0dd167f8a6f3480d372d67aab3082f"
+    },
+    {
+      "path": "04_verifier/run_verifier.py",
+      "sha256": "b57e599ead1e127bbd4830853a5af05c048cfb6b56c48ed9691a4f01c7bece76"
+    },
+    {
+      "path": "04_verifier/smoke.sh",
+      "sha256": "3f93bdfea9cb98f0ada8f4a4f258199fdb7f105b2b179394ab0e8d5343827dda"
+    },
+    {
+      "path": "04_verifier/suite/suite_test.go",
+      "sha256": "56fa9b0b29b73106db1073516aa1dc9fa87a352c91acd81443c715bebac664cb"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "C01",
+      "requirement": "AC1 四件齐全：任务说明 + 初始 workspace + 参考解 + verifier",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference && python3 04_verifier/run_verifier.py 02_starter",
+      "status": "PASS",
+      "observed_result": "参考解 59/59 全绿（rc=0）；同一 verifier 跑 02_starter 为 33/59、红 26 条（rc=1）；包根 RIGHTS.md/SOURCES.md/Dockerfile/.dockerignore 四件齐",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 63 行 TOTAL 59/59 rc=0"
+        },
+        {
+          "path": "evidence/verifier_02_starter.txt",
+          "locator": "第 63-64 行 TOTAL 33/59 + FAILED 行"
+        },
+        {
+          "path": "01_requirement/需求说明.md",
+          "locator": "第一部分 需求题面 + 第二部分 验收判据（含 AC1..AC5 逐条对照）"
+        }
+      ]
+    },
+    {
+      "id": "C02",
+      "requirement": "AC2 环境独立启动并稳定复现：纯 Go 标准库零 require、单进程起 127.0.0.1、无随机无墙钟",
+      "check": "cd pkg && bash 04_verifier/smoke.sh（04_verifier/ 下执行）&& cd 04_verifier && python3 run_matrix.py",
+      "status": "PASS",
+      "observed_result": "本机 go1.26.8 / Python 3.13.18；03_reference 与 02_starter 均 healthz 200 {\"status\":\"ok\"}；参考解 mobile 48,866 B / desktop 2,141,284 B、导出文本 5,220 B、gzip 后 1,595 B；矩阵 12 例 all_as_expected=True；manifest 与 SHA256SUMS 校验均 READY/OK",
+      "evidence": [
+        {
+          "path": "evidence/local_env.txt",
+          "locator": "第 2-3 行 go version / Python 3.13.18"
+        },
+        {
+          "path": "evidence/smoke_run.txt",
+          "locator": "第 8-13 行（03_reference）、第 15-20 行（02_starter）、第 22 行 exit 0"
+        },
+        {
+          "path": "evidence/mutant_matrix.txt",
+          "locator": "第 13 行 all_as_expected=True"
+        }
+      ]
+    },
+    {
+      "id": "C03",
+      "requirement": "AC3 verifier 覆盖功能 + 回归 + 正确性（含性能预算），断言可复现、不绑实现细节",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference && 读 04_verifier/REVIEW.md",
+      "status": "PASS",
+      "observed_result": "59 条断言分 7 组（G1 端标记与两端字段集、G2 响应式图片、G3 重试退避与封顶含 4xx 不重试、G4 断点续传校验和/offset/digest、G5 gzip 覆盖 JSON 且 identity 不回归、G6 48KiB 预算与截断分页、G7 反规避），组内同时含功能与桌面端回归断言；时间敏感仅 G3 且带 ≥0.7×Base / ≥1.4×上一条 / ≤1.6×Max 容差；断言数 59≥40、组数 7≥6",
+      "evidence": [
+        {
+          "path": "04_verifier/REVIEW.md",
+          "locator": "第 3 节 判据分组与已知遮蔽、第 5 节 稳定性与代价"
+        },
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 4-62 行逐条 RESULT 行（59 条全 ok）"
+        },
+        {
+          "path": "01_requirement/需求说明.md",
+          "locator": "第二部分 判据分组表（G1..G7 条数与覆盖）"
+        }
+      ]
+    },
+    {
+      "id": "C04",
+      "requirement": "AC4 半成品与规避实现不通过、不同正确实现均通过",
+      "check": "cd pkg/04_verifier && python3 run_matrix.py",
+      "status": "PASS",
+      "observed_result": "reference 59/59；alt_1 59/59、alt_2 59/59 全绿；semi_d1..d6 分别 54/53/54/49/56/56（红 5/6/5/10/3/3，落在各自 G 组且红条数互不相同）；cheat_a 55/59（红 4：G1×3 + G7_01）、cheat_b 53/59（红 6：G4）；12 例 all_as_expected=True",
+      "evidence": [
+        {
+          "path": "evidence/mutant_matrix.txt",
+          "locator": "第 1-12 行各目标 TOTAL/failed 列表、第 13 行 all_as_expected=True"
+        },
+        {
+          "path": "evidence/matrix_summary.json",
+          "locator": "rows 12 项逐项 target/expect/exit/total_line/failed"
+        },
+        {
+          "path": "evidence/verifier_variants_alt_1.txt",
+          "locator": "第 63 行 TOTAL 59/59 rc=0"
+        },
+        {
+          "path": "evidence/verifier_mutants_cheat_b.txt",
+          "locator": "第 63 行 TOTAL 53/59 rc=0"
+        }
+      ]
+    },
+    {
+      "id": "C05",
+      "requirement": "AC5 附来源与授权说明；无第三方代码/题库数据/凭证/他人材料",
+      "check": "cd pkg && head -1 05_license/LICENSE && python3 verify_sources.py",
+      "status": "PASS",
+      "observed_result": "05_license/LICENSE 为 MIT 正文且授权说明覆盖 AI 训练与评测；来源说明.md / PROVENANCE.md / SOURCES.md 逐条落点均指向包内自产文件；全部 Go 代码 self-written 且 go.mod 无 require 行；verify_sources.py 输出 checked=186 bad=0（rc=0）",
+      "evidence": [
+        {
+          "path": "05_license/LICENSE",
+          "locator": "第 1 行 MIT License"
+        },
+        {
+          "path": "05_license/授权说明.md",
+          "locator": "第 1-2 节 内容清单与来源可追溯性"
+        },
+        {
+          "path": "SOURCES.md",
+          "locator": "来源与授权说明 5 条"
+        },
+        {
+          "path": "来源说明.md",
+          "locator": "第 1-5 条来源与授权"
+        }
+      ]
+    },
+    {
+      "id": "C06",
+      "requirement": "G1 端标记与字段集（移动端裁剪 / 桌面端回归 / 非法 tier 拒绝）",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference",
+      "status": "PASS",
+      "observed_result": "G1_01..G1_10 全 ok：mobile 顶层键恰为 {id,title,image,summary,tags}、无 body/gallery/attrs；无端标记时保留 body（≥40000）与 gallery 8 条/attrs 12 键；desktop 为 8 全字段；tier=watch → 400 BAD_TIER；两端 id 序列对齐",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 4-13 行 G1_01..G1_10 全 ok"
+        },
+        {
+          "path": "evidence/smoke_run.txt",
+          "locator": "第 10-11 行 mobile 键集 / desktop 键集实测"
+        }
+      ]
+    },
+    {
+      "id": "C07",
+      "requirement": "G2 移动端响应式图片 srcset/sizes",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference",
+      "status": "PASS",
+      "observed_result": "G2_01..G2_07 全 ok：候选 ≥3 档、宽度 480w/960w/1440w 递增、URL 互不相同、src 为最小档、sizes 含 vw、桌面端亦给 srcset",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 14-20 行 G2_01..G2_07 全 ok"
+        },
+        {
+          "path": "04_verifier/REVIEW.md",
+          "locator": "G2 组口径（semi_d2 单独证明本组有效）"
+        }
+      ]
+    },
+    {
+      "id": "C08",
+      "requirement": "G3 弱网重试：指数退避 + 次数封顶 + 4xx 不重试 + 退避封顶",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference",
+      "status": "PASS",
+      "observed_result": "G3_01..G3_08 全 ok：间歇 503 重试后 200 且上游 3 次；首间隔 ≥28ms、二次 ≥1.4×首间隔；恒 503 时上游恰 4 次并回 502 UPSTREAM_UNAVAILABLE；间隔单调不降且 ≤1.6×Max；上游 400 只打 1 次回 400 UPSTREAM_REJECTED；id=BAD 上游 0 次",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 21-28 行 G3_01..G3_08 全 ok"
+        },
+        {
+          "path": "04_verifier/REVIEW.md",
+          "locator": "第 5 节 时间容差（Attempts=4, Base=40ms, Max=80ms）"
+        }
+      ]
+    },
+    {
+      "id": "C09",
+      "requirement": "G4 断点续传区段校验：CHECKSUM_MISMATCH 不推进 offset、逐段留痕、整体 digest",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference",
+      "status": "PASS",
+      "observed_result": "G4_01..G4_12 全 ok：坏块 → 400 CHECKSUM_MISMATCH 且 next_offset 仍 1024、坏块不进 chunks；缺头 → MISSING_CHECKSUM；非 64 位 hex → BAD_CHECKSUM；offset 跳号 → 409 OFFSET_MISMATCH；同内容重发幂等 200、异内容 → 409 CHUNK_CONFLICT；收满后 complete=true 且 content_sha256 等于整体 sha256",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 29-40 行 G4_01..G4_12 全 ok"
+        },
+        {
+          "path": "evidence/verifier_mutants_cheat_b.txt",
+          "locator": "第 63 行 TOTAL 53/59（假校验和实现红 6 条 G4）"
+        }
+      ]
+    },
+    {
+      "id": "C10",
+      "requirement": "G5 压缩覆盖 application/json 与 text/*，identity 不回归",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference",
+      "status": "PASS",
+      "observed_result": "G5_01..G5_07 全 ok：带 Accept-Encoding: gzip 时 JSON 与文本均 Content-Encoding: gzip 且 Vary: Accept-Encoding；gunzip 后与 identity 逐字节一致；不带 Accept-Encoding 时无 Content-Encoding；mobile size=50 时 gzip 体积 <0.5×identity（实测 1,595 B vs 48,866 B）",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 41-47 行 G5_01..G5_07 全 ok"
+        },
+        {
+          "path": "evidence/smoke_run.txt",
+          "locator": "第 13 行 gzip json: ce=gzip size=1595"
+        }
+      ]
+    },
+    {
+      "id": "C11",
+      "requirement": "G6 载荷上限（移动端 48KiB）与截断分页（next_offset 续拉不重不漏），桌面端不回归",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference",
+      "status": "PASS",
+      "observed_result": "G6_01..G6_10 全 ok：mobile size=50 实测 48,866 B 未超预算且 truncated=true、item_count 32=len(items)、next_offset=32；续拉首页 id 无交集；桌面端 size=50 满 50 条不截断、size=5 满 5 条；size=200 截到 50；size=-1 / offset=-3 → 400",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 48-57 行 G6_01..G6_10 全 ok"
+        },
+        {
+          "path": "evidence/smoke_run.txt",
+          "locator": "第 9-10 行 mobile bytes 48866 / item_count=32 truncated=True next_offset=32"
+        }
+      ]
+    },
+    {
+      "id": "C12",
+      "requirement": "G7 反规避：桌面端首屏体量不写死裁剪、确定性、路由与探活",
+      "check": "cd pkg && python3 04_verifier/run_verifier.py 03_reference",
+      "status": "PASS",
+      "observed_result": "G7_01..G7_05 全 ok：桌面端 size=50 响应 2,141,284 B（≥1,500,000）且首条含 body；两端 id 序列一致；同请求两次响应逐字节一致；未知路由 404 NOT_FOUND；/healthz 200 {\"status\":\"ok\"}；cheat_a（一刀切裁剪）在 G7_01 红",
+      "evidence": [
+        {
+          "path": "evidence/verifier_03_reference.txt",
+          "locator": "第 58-62 行 G7_01..G7_05 全 ok"
+        },
+        {
+          "path": "evidence/verifier_mutants_cheat_a.txt",
+          "locator": "第 63 行 TOTAL 55/59（含 G7_01 红）"
+        },
+        {
+          "path": "evidence/smoke_run.txt",
+          "locator": "第 9 行 desktop bytes 2141284"
+        }
+      ]
+    }
+  ]
+}

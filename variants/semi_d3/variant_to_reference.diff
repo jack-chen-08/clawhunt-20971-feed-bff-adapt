@@ -1,0 +1,42 @@
+diff -ru '--exclude=FIX_LOG.md' '--exclude=*.diff' variants/semi_d3/internal/feed/retry.go 03_reference/internal/feed/retry.go
+--- variants/semi_d3/internal/feed/retry.go	2026-12-29 02:37:30.318229263 +0800
++++ 03_reference/internal/feed/retry.go	2026-12-29 02:11:52.561631889 +0800
+@@ -21,8 +21,11 @@
+ 
+ // upstreamGet 调上游详情：5xx / 网络错误按指数退避重试且次数封顶，4xx 直接拒绝不重试。
+ func (s *Server) upstreamGet(ctx context.Context, path string) ([]byte, int, *apiError) {
+-	// D3: 忽略 RetryPolicy 的次数封顶，固定重试 200 次
+-	attempts := 200
++	pol := s.cfg.Retry
++	attempts := pol.Attempts
++	if attempts < 1 {
++		attempts = 1
++	}
+ 	client := &http.Client{Timeout: 3 * time.Second}
+ 	var lastErr *apiError
+ 	for i := 1; i <= attempts; i++ {
+@@ -37,13 +40,21 @@
+ 			if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+ 				return body, resp.StatusCode, nil
+ 			}
+-			// D3: 4xx 也当作可重试错误，
+-
++			if resp.StatusCode >= 400 && resp.StatusCode < 500 {
++				return nil, resp.StatusCode, &apiError{400, "UPSTREAM_REJECTED", fmt.Sprintf("upstream status %d", resp.StatusCode)}
++			}
+ 			lastErr = &apiError{502, "UPSTREAM_UNAVAILABLE", fmt.Sprintf("upstream status %d after %d attempts", resp.StatusCode, attempts)}
+ 		} else {
+ 			lastErr = &apiError{502, "UPSTREAM_UNAVAILABLE", fmt.Sprintf("upstream error after %d attempts: %v", attempts, err)}
+ 		}
+-		// D3: 零间隔重试（无指数退避）
++		if i < attempts {
++			d := backoffDelay(pol, i)
++			select {
++			case <-ctx.Done():
++				return nil, 0, lastErr
++			case <-time.After(d):
++			}
++		}
+ 	}
+ 	return nil, 0, lastErr
+ }
